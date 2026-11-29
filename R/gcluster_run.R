@@ -17,6 +17,13 @@
 #' @param threads_flag flag for threads requirment (formatted as in glue)
 #' @param io_saturation_flag flag for io_saturation requirment (formatted as in glue)
 #' @param verbose verbose output
+#' @param env_vars names of the environment variables the jobs get, passed by
+#' name with 'qsub -v'; names that are not set are left out. The default passes
+#' the search path, the library paths of R, the locale, TMPDIR, MISHA_GENOMES and
+#' the thread variables; add a name here for a job that needs another variable.
+#' 'qsub -V' is not used: it copies the whole environment, tokens and passwords
+#' included, into the job record and the spool files of SGE, where other users of
+#' the cluster can read it.
 #'
 #' @return if collapse_results is TRUE: data frame with the results of all jobs (rbinded).
 #' if collapse_results is FALSE returns the same as: \link[misha]{gcluster.run}
@@ -46,7 +53,8 @@ gcluster.run2 <- function(...,
                           io_saturation_flag = "-l io_saturation={io_saturation}",
                           num_proc_flag = "-l num_proc={num_proc}",
                           script = system.file("bin", "sgjob.sh", package = "misha.ext"),
-                          verbose = FALSE) {
+                          verbose = FALSE,
+                          env_vars = gcluster_env_vars) {
     if (!is.null(command_list)) {
         commands <- purrr::map(command_list, function(x) parse(text = x))
     } else {
@@ -158,8 +166,8 @@ gcluster.run2 <- function(...,
                             job.name <- sprintf("sgjob_%s", i)
                         }
                         command <- sprintf(
-                            "qsub -terse -cwd -S /bin/bash -N %s -o %s -e %s -V %s %s %d '%s' '%s'",
-                            job.name, out.file, err.file, opt.flags, script, i,
+                            "qsub -terse -cwd -S /bin/bash -N %s -o %s -e %s %s %s %s %d '%s' '%s'",
+                            job.name, out.file, err.file, gcluster_env_flag(env_vars), opt.flags, script, i,
                             tmp.dirname, R
                         )
                         jobid <- system(command, intern = TRUE)
@@ -295,4 +303,18 @@ gcluster.run2 <- function(...,
             unlink(tmp.dirname, recursive = TRUE)
         }
     )
+}
+
+# The environment variables a gcluster.run2 job gets by default: R and its libraries, the locale, TMPDIR, the misha
+# genome table and the thread variables.
+gcluster_env_vars <- c(
+    "PATH", "LD_LIBRARY_PATH", "LANG", "LC_ALL", "R_LIBS", "R_LIBS_USER", "R_LIBS_SITE", "TMPDIR", "MISHA_GENOMES",
+    "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"
+)
+
+# The qsub flag that passes the variables of `vars` that are set, by name (qsub takes the values from this process);
+# "" when none is set. A name that is not set is left out, since qsub would record it as NONE.
+gcluster_env_flag <- function(vars) {
+    vars <- vars[nzchar(Sys.getenv(vars))]
+    if (length(vars)) paste0("-v ", paste(vars, collapse = ",")) else ""
 }
