@@ -28,7 +28,8 @@ gcluster.run2(
   io_saturation_flag = "-l io_saturation={io_saturation}",
   num_proc_flag = "-l num_proc={num_proc}",
   script = system.file("bin", "sgjob.sh", package = "misha.ext"),
-  verbose = FALSE
+  verbose = FALSE,
+  env_vars = gcluster_env_vars
 )
 }
 \arguments{
@@ -69,6 +70,14 @@ if not possible - would return the usual list.}
 \item{io_saturation_flag}{flag for io_saturation requirment (formatted as in glue)}
 
 \item{verbose}{verbose output}
+
+\item{env_vars}{names of the environment variables the jobs get, passed by
+name with 'qsub -v'; names that are not set are left out. The default passes
+the search path, the library paths of R, the locale, TMPDIR, MISHA_GENOMES and
+the thread variables; add a name here for a job that needs another variable.
+'qsub -V' is not used: it copies the whole environment, tokens and passwords
+included, into the job record and the spool files of SGE, where other users of
+the cluster can read it.}
 }
 \value{
 if collapse_results is TRUE: data frame with the results of all jobs (rbinded).

@@ -1,3 +1,7 @@
+# misha.ext 0.1.6
+
+* `gcluster.run2()` no longer submits with `qsub -V`, which copied the whole environment of the session, tokens and passwords included, into the job record and the SGE spool files, where other users of the cluster can read it. The jobs now get only the variables named in the new argument `env_vars` (by default the search path, the library paths of R, the locale, `TMPDIR`, `MISHA_GENOMES` and the thread variables), passed by name with `qsub -v`; add a name there for a job that needs another variable.
+
 # misha.ext 0.1.5
 
 * **Database corruption fix:** `gset_genome()` always calls `gsetroot()` now. Its memoized fast path (`force = FALSE`) restored only part of the misha session - leaving the previous genome's chromosome aliases and dataset maps in place, and replaying a track listing that went stale as soon as a track was added. That stale listing could then be written into the current database's `.db.cache`, so every other user of that database saw the wrong tracks. The `force` argument is now ignored and kept only for backward compatibility.
